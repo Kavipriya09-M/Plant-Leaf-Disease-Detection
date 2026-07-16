@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Plant Leaf Disease Detection</title>
+  <meta name="description" content="Upload a plant leaf image to identify the disease using AI." />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+
+  <!-- ── Header ── -->
+  <header>
+    <h1>🌿 Plant Leaf Disease Detection</h1>
+    <p>Upload a plant leaf image to identify the disease.</p>
+  </header>
+
+  <!-- ── Main Content ── -->
+  <main>
+    <div class="app-wrapper">
+
+      <!-- Upload Card -->
+      <div class="card" id="uploadCard">
+        <!-- Drop Zone -->
+        <div class="upload-zone" id="uploadZone">
+          <span class="upload-icon">🍃</span>
+          <h3>Drag &amp; Drop your leaf image here</h3>
+          <p>or click the button below to browse</p>
+          <button class="btn-browse" id="browseBtn" type="button">Choose Image</button>
+          <input type="file" id="fileInput" accept="image/png, image/jpeg, image/webp" />
+        </div>
+
+        <!-- File info strip (shown after selection) -->
+        <div class="file-info" id="fileInfo">
+          <span class="file-info-icon">🖼️</span>
+          <div class="file-info-text">
+            <div class="file-info-name" id="fileName">—</div>
+            <div class="file-info-size" id="fileSize">—</div>
+          </div>
+          <button class="btn-remove" id="removeBtn" title="Remove image" type="button">✕</button>
+        </div>
+
+        <!-- Error message -->
+        <div class="error-box" id="errorBox"></div>
+
+        <!-- Action Buttons -->
+        <div class="action-buttons">
+          <button class="btn-secondary" id="uploadAnotherBtn" type="button">Upload Another</button>
+          <button class="btn-detect" id="detectBtn" type="button" disabled>
+            <span id="btnLabel">🔍 Detect Disease</span>
+          </button>
+        </div>
+      </div><!-- /upload card -->
+
+      <!-- Result Card -->
+      <div class="card result-card" id="resultCard">
+        
+        <!-- Placeholder State -->
+        <div class="placeholder-state" id="placeholderState">
+          <div class="placeholder-icon">🌱</div>
+          <h3>Awaiting Leaf Scan</h3>
+          <p>Upload an image of a plant leaf in the upload card, then click "Detect Disease" to run the diagnosis.</p>
+        </div>
+
+        <!-- Result State -->
+        <div class="result-state" id="resultState">
+          <div class="result-image-wrap">
+            <img id="resultImage" src="" alt="Uploaded leaf" />
+          </div>
+
+          <div class="divider"></div>
+
+          <p class="result-label">Disease Detected</p>
+          <p class="result-disease" id="resultDisease">—</p>
+
+          <button class="btn-reset" id="resetBtn" type="button">
+            <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="vertical-align: middle; margin-right: 6px; margin-bottom: 2px;"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+            Analyze Another Leaf
+          </button>
+        </div>
+
+      </div><!-- /result card -->
+
+    </div><!-- /app-wrapper -->
+  </main>
+
+  <!-- ── Footer ── -->
+  <footer>
+    &copy; 2025 Plant Leaf Disease Detection
+  </footer>
+
+  <!-- ── JavaScript ── -->
+  <script>
+    /* ─── DOM references ─── */
+    const uploadZone  = document.getElementById('uploadZone');
+    const fileInput   = document.getElementById('fileInput');
+    const browseBtn   = document.getElementById('browseBtn');
+    const fileInfo    = document.getElementById('fileInfo');
+    const fileName    = document.getElementById('fileName');
+    const fileSize    = document.getElementById('fileSize');
+    const removeBtn   = document.getElementById('removeBtn');
+    const detectBtn   = document.getElementById('detectBtn');
+    const btnLabel    = document.getElementById('btnLabel');
+    const errorBox    = document.getElementById('errorBox');
+    const resultCard  = document.getElementById('resultCard');
+    const placeholderState = document.getElementById('placeholderState');
+    const resultState = document.getElementById('resultState');
+    const resultImage = document.getElementById('resultImage');
+    const resultDisease = document.getElementById('resultDisease');
+    const uploadAnotherBtn = document.getElementById('uploadAnotherBtn');
+    const resetBtn = document.getElementById('resetBtn');
+
+    let selectedFile = null;
+
+    /* ─── Format file size ─── */
+    function formatSize(bytes) {
+      if (bytes < 1024) return bytes + ' B';
+      if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+      return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+    }
+
+    /* ─── Show selected file info ─── */
+    function showFile(file) {
+      selectedFile = file;
+      fileName.textContent = file.name;
+      fileSize.textContent = formatSize(file.size);
+      fileInfo.classList.add('show');
+      detectBtn.disabled = false;
+      hideError();
+      resultState.style.display = 'none';
+      placeholderState.style.display = 'flex';
+    }
+
+    /* ─── Clear file ─── */
+    function clearFile() {
+      selectedFile = null;
+      fileInput.value = '';
+      fileInfo.classList.remove('show');
+      detectBtn.disabled = true;
+      resultState.style.display = 'none';
+      placeholderState.style.display = 'flex';
+      hideError();
+    }
+
+    /* ─── Show / hide error ─── */
+    function showError(msg) {
+      errorBox.textContent = msg;
+      errorBox.classList.add('show');
+    }
+    function hideError() {
+      errorBox.classList.remove('show');
+    }
+
+    /* ─── Drag & drop ─── */
+    ['dragenter','dragover'].forEach(ev =>
+      uploadZone.addEventListener(ev, e => { e.preventDefault(); uploadZone.classList.add('dragover'); })
+    );
+    ['dragleave','drop'].forEach(ev =>
+      uploadZone.addEventListener(ev, e => { e.preventDefault(); uploadZone.classList.remove('dragover'); })
+    );
+    uploadZone.addEventListener('drop', e => {
+      const file = e.dataTransfer.files[0];
+      if (file) validateAndShow(file);
+    });
+
+    /* ─── Browse button ─── */
+    browseBtn.addEventListener('click', () => fileInput.click());
+    fileInput.addEventListener('change', () => {
+      if (fileInput.files[0]) validateAndShow(fileInput.files[0]);
+    });
+
+    /* ─── Remove/Reset buttons ─── */
+    removeBtn.addEventListener('click', clearFile);
+    uploadAnotherBtn.addEventListener('click', clearFile);
+    resetBtn.addEventListener('click', clearFile);
+
+    /* ─── Validate file type ─── */
+    function validateAndShow(file) {
+      const allowed = ['image/png','image/jpeg','image/webp'];
+      if (!allowed.includes(file.type)) {
+        showError('Please upload a PNG, JPG, or WEBP image.');
+        return;
+      }
+      showFile(file);
+    }
+
+    /* ─── Detect button ─── */
+    detectBtn.addEventListener('click', async () => {
+      if (!selectedFile) return;
+
+      /* Show spinner */
+      detectBtn.disabled = true;
+      btnLabel.innerHTML = '<span class="btn-spinner"></span> Analysing…';
+      hideError();
+      resultState.style.display = 'none';
+      placeholderState.style.display = 'flex';
+
+      const formData = new FormData();
+      formData.append('file', selectedFile);
+
+      try {
+        const response = await fetch('/predict', { method: 'POST', body: formData });
+        const data     = await response.json();
+
+        if (!response.ok || data.error) {
+          showError(data.error || 'Something went wrong. Please try again.');
+        } else {
+          /* Show results */
+          resultImage.src         = data.image_url;
+          
+          /* Format the disease name (e.g., 'Potato___Late_blight' to 'Potato Late Blight') */
+          const formattedDisease = data.disease.replace(/_+/g, ' ').trim();
+          resultDisease.textContent = formattedDisease;
+          
+          placeholderState.style.display = 'none';
+          resultState.style.display = 'flex';
+          resultCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      } catch (err) {
+        showError('Network error. Make sure the Flask server is running.');
+      } finally {
+        detectBtn.disabled = false;
+        btnLabel.textContent = '🔍 Detect Disease';
+      }
+    });
+  </script>
+
+</body>
+</html>

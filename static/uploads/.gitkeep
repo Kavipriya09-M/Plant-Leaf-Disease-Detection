@@ -1,0 +1,2 @@
+This file keeps the static/uploads/ directory tracked by git.
+Flask saves uploaded images here at runtime.
